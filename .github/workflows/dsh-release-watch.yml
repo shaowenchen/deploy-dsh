@@ -1,0 +1,46 @@
+name: Watch new DSH releases
+
+on:
+  schedule:
+    # Check frequently enough that a new DSH version gets its image built and
+    # pushed within hours. GitHub may delay scheduled runs slightly.
+    - cron: '23 */4 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.22.3'
+      - name: Resolve newest DSH version
+        id: resolve
+        run: |
+          set -eux
+          latest=$(node scripts/latest-dsh-version.mjs)
+          current=$(grep '^ARG DSH_VERSION=' Dockerfile | head -1 | sed 's/^ARG DSH_VERSION=//; s/[[:space:]]*$//')
+          echo "latest=$latest" >> "$GITHUB_OUTPUT"
+          echo "current=$current" >> "$GITHUB_OUTPUT"
+          if [ "$latest" = "$current" ]; then
+            echo "DSH_VERSION is already $current" >> "$GITHUB_OUTPUT"
+          else
+            echo "DSH_VERSION needs bump: $current -> $latest" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Bump DSH_VERSION and push
+        if: steps.resolve.outputs.latest != steps.resolve.outputs.current
+        run: |
+          set -eux
+          latest="${{ steps.resolve.outputs.latest }}"
+          sed -i -E "s/^ARG DSH_VERSION=.*/ARG DSH_VERSION=${latest}/" Dockerfile
+          git config user.name 'dsh-release-watch'
+          git config user.email 'dsh-release-watch@users.noreply.github.com'
+          git add Dockerfile
+          git commit -m "chore: bump DSH to ${latest}"
+          git push origin HEAD:master
