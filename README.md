@@ -107,12 +107,12 @@ plugin runtime from the image.
 
 ## Kubernetes (ops-system)
 
-[k8s/deploy.yaml](./k8s/deploy.yaml) deploys a single-replica `deploy-dsh` Deployment and a ClusterIP Service into the `ops-system` namespace. Probes use the image's `healthcheck.sh`; `/root` is an `emptyDir` by default.
+[k8s/deployment.yaml](./k8s/deployment.yaml) and [k8s/service.yaml](./k8s/service.yaml) deploy a single-replica `deploy-dsh` Deployment and a ClusterIP Service into the `ops-system` namespace. Probes use the image's `healthcheck.sh`; `/root` is an `emptyDir` by default.
 
 ```bash
 kubectl -n ops-system create secret generic deploy-dsh \
   --from-literal=API_KEY='<your-api-key>'
-kubectl apply -f k8s/deploy.yaml
+kubectl apply -f k8s/deployment.yaml -f k8s/service.yaml
 kubectl -n ops-system rollout status deploy/deploy-dsh
 kubectl -n ops-system port-forward svc/deploy-dsh 3080:80
 ```

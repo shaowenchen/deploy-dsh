@@ -104,12 +104,12 @@ docker compose logs -f deploy-dsh
 
 ## Kubernetes（ops-system）
 
-[k8s/deploy.yaml](./k8s/deploy.yaml) 在 `ops-system` 命名空间部署单副本 `deploy-dsh` Deployment 和 ClusterIP Service。探针使用镜像内的 `healthcheck.sh`；`/root` 默认挂载 `emptyDir`。
+[k8s/deployment.yaml](./k8s/deployment.yaml) 和 [k8s/service.yaml](./k8s/service.yaml) 在 `ops-system` 命名空间部署单副本 `deploy-dsh` Deployment 和 ClusterIP Service。探针使用镜像内的 `healthcheck.sh`；`/root` 默认挂载 `emptyDir`。
 
 ```bash
 kubectl -n ops-system create secret generic deploy-dsh \
   --from-literal=API_KEY='<your-api-key>'
-kubectl apply -f k8s/deploy.yaml
+kubectl apply -f k8s/deployment.yaml -f k8s/service.yaml
 kubectl -n ops-system rollout status deploy/deploy-dsh
 kubectl -n ops-system port-forward svc/deploy-dsh 3080:80
 ```

@@ -1,0 +1,16 @@
+# ClusterIP Service for deploy-dsh (Deployment is in deployment.yaml).
+apiVersion: v1
+kind: Service
+metadata:
+  name: deploy-dsh
+  namespace: ops-system
+  labels:
+    app: deploy-dsh
+spec:
+  type: ClusterIP
+  selector:
+    app: deploy-dsh
+  ports:
+    - name: http
+      port: 80
+      targetPort: http

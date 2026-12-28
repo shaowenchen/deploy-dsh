@@ -1,4 +1,4 @@
-# deploy-dsh in namespace ops-system: Deployment + Service.
+# deploy-dsh Deployment in namespace ops-system (Service is in service.yaml).
 #
 # 先创建模型密钥 Secret（不要写进仓库；BASE_URL/MODEL 等其它变量见 README）：
 #   kubectl -n ops-system create secret generic deploy-dsh \
@@ -6,7 +6,7 @@
 #     --dry-run=client -o yaml | kubectl apply -f -
 #
 # 应用：
-#   kubectl apply -f k8s/deploy.yaml
+#   kubectl apply -f k8s/deployment.yaml -f k8s/service.yaml
 #   kubectl -n ops-system rollout status deploy/deploy-dsh
 #   kubectl -n ops-system port-forward svc/deploy-dsh 3080:80
 #
@@ -103,19 +103,3 @@ spec:
       volumes:
         - name: home
           emptyDir: {}
----
-apiVersion: v1
-kind: Service
-metadata:
-  name: deploy-dsh
-  namespace: ops-system
-  labels:
-    app: deploy-dsh
-spec:
-  type: ClusterIP
-  selector:
-    app: deploy-dsh
-  ports:
-    - name: http
-      port: 80
-      targetPort: http
