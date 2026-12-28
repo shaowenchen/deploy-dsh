@@ -1,4 +1,4 @@
-# dsh-web
+# deploy-dsh
 
 [English](./README.md) | 简体中文
 
@@ -20,7 +20,7 @@ DeepSeek Harness 是很强大的代理式编程工具，但要舒舒服服地跑
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
-│                     dsh-web 容器                            │
+│                     deploy-dsh 容器                         │
 │                                                             │
 │  entrypoint.sh  ──  PID 1，自动重启循环                     │
 │    ├─ sync-provider.sh   模型路由 → cordis.patch.yml        │
@@ -39,10 +39,10 @@ cp .env.example .env
 # 编辑 .env，填入 API_KEY
 mkdir -p home
 docker compose up -d --build
-docker compose logs -f dsh-web
+docker compose logs -f deploy-dsh
 ```
 
-发布镜像：`shaowenchen/dsh-web:latest`。
+发布镜像：`shaowenchen/deploy-dsh:latest`。
 
 ## 用法
 
@@ -127,7 +127,7 @@ docker compose logs -f dsh-web
 
 - 需要本地构建时，运行 `docker compose build` 或 `docker compose up -d --build`。
 - 每次推送到 `master`，CI 会先构建镜像（不推送），再安装固定版本的 `@deepseek-ai/dsh@<DSH_VERSION>`，扫描其浏览器 bundle 是否引用了旧浏览器缺少的 ES2024 `Iterator` 全局对象（对 `0.4.0-rc.1` 的 PDF chunk 有一个窄豁免，见上文）。扫描失败就不会推送镜像。
-- 验证通过后，CI 推送 `shaowenchen/dsh-web:latest` 和 `shaowenchen/dsh-web:master`。
+- 验证通过后，CI 推送 `shaowenchen/deploy-dsh:latest` 和 `shaowenchen/deploy-dsh:master`。
 
 该 workflow 也支持通过 `workflow_dispatch` 手动触发。
 

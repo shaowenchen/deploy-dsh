@@ -27,7 +27,7 @@ jobs:
         with:
           context: .
           push: false
-          tags: dsh-web:verify
+          tags: deploy-dsh:verify
           provenance: false
           cache-from: type=gha
           cache-to: type=gha,mode=max
@@ -98,9 +98,9 @@ jobs:
           context: .
           push: true
           tags: |
-            shaowenchen/dsh-web:latest
-            shaowenchen/dsh-web:master
-            shaowenchen/dsh-web:${{ steps.dsh.outputs.version }}
+            shaowenchen/deploy-dsh:latest
+            shaowenchen/deploy-dsh:master
+            shaowenchen/deploy-dsh:${{ steps.dsh.outputs.version }}
           provenance: false
           cache-from: type=gha
           cache-to: type=gha,mode=max

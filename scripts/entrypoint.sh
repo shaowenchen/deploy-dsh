@@ -6,7 +6,7 @@ set -eu
 umask 077
 
 mkdir -p "$DSH_HOME" /root
-cp /opt/dsh-web/cordis.patch.yml "$DSH_HOME/cordis.patch.yml"
+cp /opt/deploy-dsh/cordis.patch.yml "$DSH_HOME/cordis.patch.yml"
 
 # Harden any existing sensitive files (dsh refuses 0644 credentials).
 chmod 600 "$DSH_HOME/.credentials.yaml" "$DSH_HOME/.env" 2>/dev/null || true
@@ -31,12 +31,12 @@ fi
 # the sync daemon and its boot pull, then the managed provider config is written
 # below so a stale bucket copy of cordis.patch.yml cannot clobber env-driven models.
 # shellcheck source=/dev/null
-. /opt/dsh-web/sync-workspace.sh
+. /opt/deploy-dsh/sync-workspace.sh
 
 # Custom OpenAI-compatible provider (BASE_URL + MODEL), or clear managed block.
 # Runs after the S3 boot pull so the env-generated home patch is never
 # overwritten by an older copy of the file stored in the bucket.
-/opt/dsh-web/sync-provider.sh
+/opt/deploy-dsh/sync-provider.sh
 
 # Seed a default workspace directory so the first-run directory picker in the
 # web UI has a ready option. Skipped when S3 is configured (the sync daemon
@@ -59,7 +59,7 @@ printf '%s\n' "$@" > "$cmd_args_tmp"
 # DSH 0.4 rejects unspecified listen addresses. Bind the container's concrete
 # interface address so published ports stay reachable, with loopback as a
 # fallback when no non-loopback IPv4 address exists.
-dsh_host=$(/opt/dsh-web/dsh-host.sh)
+dsh_host=$(/opt/deploy-dsh/dsh-host.sh)
 set -- dsh --profile web --no-open --host "$dsh_host"
 
 # Domain access: browser Host must be trusted (comma-separated host or host:port).

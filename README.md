@@ -1,4 +1,4 @@
-# dsh-web
+# deploy-dsh
 
 English | [简体中文](./README.zh-CN.md)
 
@@ -20,7 +20,7 @@ DeepSeek Harness is a powerful agentic coding tool, but running its web interfac
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
-│                     dsh-web container                       │
+│                     deploy-dsh container                    │
 │                                                             │
 │  entrypoint.sh  ──  PID 1, auto-restart loop                │
 │    ├─ sync-provider.sh   model routing → cordis.patch.yml   │
@@ -39,10 +39,10 @@ cp .env.example .env
 # edit .env, set API_KEY
 mkdir -p home
 docker compose up -d --build
-docker compose logs -f dsh-web
+docker compose logs -f deploy-dsh
 ```
 
-Published image: `shaowenchen/dsh-web:latest`.
+Published image: `shaowenchen/deploy-dsh:latest`.
 
 ## Usage
 
@@ -136,8 +136,8 @@ the Docker build and the CI workflow in `.github/workflows/ci.yml`:
   bundles for references to the ES2024 `Iterator` global that older browsers
   lack (with the narrow `0.4.0-rc.1` PDF-chunk exception noted above). If the
   scan fails, no image is pushed.
-- When verification passes, CI pushes `shaowenchen/dsh-web:latest` and
-  `shaowenchen/dsh-web:master`.
+- When verification passes, CI pushes `shaowenchen/deploy-dsh:latest` and
+  `shaowenchen/deploy-dsh:master`.
 
 The workflow also supports manual runs through `workflow_dispatch`.
 

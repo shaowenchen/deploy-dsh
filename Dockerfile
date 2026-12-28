@@ -42,9 +42,9 @@ RUN apt-get update \
 # AWS SDK for the Node S3 sync daemon (s3-sync.mjs). KS3 works with these
 # @aws-sdk/client-s3 client params; rclone's generic S3 driver does not.
 ARG AWS_SDK_S3_VERSION=3.1107.0
-RUN mkdir -p /opt/dsh-web \
-    && npm install --prefix /opt/dsh-web @aws-sdk/client-s3@${AWS_SDK_S3_VERSION} --omit=dev \
-    && rm -rf /opt/dsh-web/node_modules/.cache
+RUN mkdir -p /opt/deploy-dsh \
+    && npm install --prefix /opt/deploy-dsh @aws-sdk/client-s3@${AWS_SDK_S3_VERSION} --omit=dev \
+    && rm -rf /opt/deploy-dsh/node_modules/.cache
 
 WORKDIR /root
 
@@ -52,15 +52,15 @@ ARG DSH_VERSION=0.4.0-rc.1
 RUN npm install --global @deepseek-ai/dsh@${DSH_VERSION} --omit=dev \
     && npm cache clean --force
 
-COPY dsh/cordis.patch.yml /opt/dsh-web/cordis.patch.yml
-COPY scripts/entrypoint.sh scripts/dsh-host.sh scripts/healthcheck.sh scripts/dsh-restart scripts/sync-provider.sh scripts/sync-workspace.sh scripts/s3-sync.mjs /opt/dsh-web/
-RUN chmod +x /opt/dsh-web/entrypoint.sh /opt/dsh-web/dsh-host.sh /opt/dsh-web/healthcheck.sh /opt/dsh-web/dsh-restart /opt/dsh-web/sync-provider.sh /opt/dsh-web/sync-workspace.sh \
+COPY dsh/cordis.patch.yml /opt/deploy-dsh/cordis.patch.yml
+COPY scripts/entrypoint.sh scripts/dsh-host.sh scripts/healthcheck.sh scripts/dsh-restart scripts/sync-provider.sh scripts/sync-workspace.sh scripts/s3-sync.mjs /opt/deploy-dsh/
+RUN chmod +x /opt/deploy-dsh/entrypoint.sh /opt/deploy-dsh/dsh-host.sh /opt/deploy-dsh/healthcheck.sh /opt/deploy-dsh/dsh-restart /opt/deploy-dsh/sync-provider.sh /opt/deploy-dsh/sync-workspace.sh \
     && mkdir -p /root/.dsh /root \
-    && ln -s /opt/dsh-web/dsh-restart /usr/local/bin/dsh-restart
+    && ln -s /opt/deploy-dsh/dsh-restart /usr/local/bin/dsh-restart
 
 EXPOSE 3080
 HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
-  CMD ["/opt/dsh-web/healthcheck.sh"]
+  CMD ["/opt/deploy-dsh/healthcheck.sh"]
 
-ENTRYPOINT ["/opt/dsh-web/entrypoint.sh"]
+ENTRYPOINT ["/opt/deploy-dsh/entrypoint.sh"]
 CMD ["--port", "3080"]

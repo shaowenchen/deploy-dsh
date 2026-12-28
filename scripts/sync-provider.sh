@@ -8,8 +8,8 @@ set -eu
 home="${DSH_HOME:?DSH_HOME required}"
 patch="$home/cordis.patch.yml"
 legacy="$home/settings.yaml"
-begin='# >>> dsh-web-managed'
-end='# <<< dsh-web-managed'
+begin='# >>> deploy-dsh-managed'
+end='# <<< deploy-dsh-managed'
 
 yaml_quote() {
   printf "'%s'" "$(printf '%s' "$1" | sed "s/'/''/g")"

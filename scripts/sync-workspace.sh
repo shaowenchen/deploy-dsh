@@ -35,7 +35,7 @@ if ! command -v node >/dev/null 2>&1; then
 fi
 
 echo "sync-workspace: starting s3-sync daemon"
-node /opt/dsh-web/s3-sync.mjs &
+node /opt/deploy-dsh/s3-sync.mjs &
 SYNC_PID=$!
 
 # Wait for the daemon's boot pull + version purge to finish (it writes
