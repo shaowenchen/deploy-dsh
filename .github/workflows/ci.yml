@@ -9,10 +9,10 @@ permissions:
   contents: read
 
 jobs:
-  # Verify the image before anything is pushed: boot the container, exercise
-  # the env-driven config path, and statically scan the dsh browser bundles for
-  # globals older browsers lack (the class of bug that crashed the UI after the
-  # 0.1.5-alpha.2 upgrade: "Can't find variable: Iterator").
+  # Verify the image before anything is pushed: build it, then statically scan
+  # the dsh browser bundles for globals older browsers lack (the class of bug
+  # that crashed the UI after the 0.1.5-alpha.2 upgrade: "Can't find variable:
+  # Iterator").
   verify:
     runs-on: ubuntu-latest
     steps:

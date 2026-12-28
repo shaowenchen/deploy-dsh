@@ -43,13 +43,13 @@ RUN apt-get update \
 # @aws-sdk/client-s3 client params; rclone's generic S3 driver does not.
 ARG AWS_SDK_S3_VERSION=3.1107.0
 RUN mkdir -p /opt/deploy-dsh \
-    && npm install --prefix /opt/deploy-dsh @aws-sdk/client-s3@${AWS_SDK_S3_VERSION} --omit=dev \
+    && npm install --prefix /opt/deploy-dsh @aws-sdk/client-s3@${AWS_SDK_S3_VERSION} --omit=dev --no-audit --no-fund \
     && rm -rf /opt/deploy-dsh/node_modules/.cache
 
 WORKDIR /root
 
 ARG DSH_VERSION=0.4.0-rc.1
-RUN npm install --global @deepseek-ai/dsh@${DSH_VERSION} --omit=dev \
+RUN npm install --global @deepseek-ai/dsh@${DSH_VERSION} --omit=dev --no-audit --no-fund \
     && npm cache clean --force
 
 COPY dsh/cordis.patch.yml /opt/deploy-dsh/cordis.patch.yml
@@ -59,7 +59,7 @@ RUN chmod +x /opt/deploy-dsh/entrypoint.sh /opt/deploy-dsh/dsh-host.sh /opt/depl
     && ln -s /opt/deploy-dsh/dsh-restart /usr/local/bin/dsh-restart
 
 EXPOSE 3080
-HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
+HEALTHCHECK --interval=30s --timeout=5s --start-period=180s --retries=3 \
   CMD ["/opt/deploy-dsh/healthcheck.sh"]
 
 ENTRYPOINT ["/opt/deploy-dsh/entrypoint.sh"]

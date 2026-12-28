@@ -34,6 +34,11 @@ if ! command -v node >/dev/null 2>&1; then
   return 0 2>/dev/null || exit 0
 fi
 
+# Remove the readiness sentinel from a previous boot: on a persisted volume
+# (bind mount / PVC) a stale file would let the entrypoint start dsh before
+# this boot's pull completes.
+rm -f "$workspace/.dsh-sync-ready"
+
 echo "sync-workspace: starting s3-sync daemon"
 node /opt/deploy-dsh/s3-sync.mjs &
 SYNC_PID=$!

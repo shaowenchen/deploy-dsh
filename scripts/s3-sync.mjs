@@ -12,10 +12,10 @@
 //            download remote objects that are new/changed vs local
 //   exit : final upload pass (SIGTERM/SIGINT via process handlers)
 import { S3Client, ListObjectsV2Command, GetObjectCommand, PutObjectCommand, DeleteObjectCommand } from '@aws-sdk/client-s3';
-import { createHash } from 'node:crypto';
-import { readdir, stat, readFile, writeFile, mkdir, chmod, rm } from 'node:fs/promises';
+import { createHash, randomUUID } from 'node:crypto';
+import { readdir, stat, readFile, writeFile, mkdir, chmod, rm, rename } from 'node:fs/promises';
 import { watch } from 'node:fs';
-import { join, relative, sep } from 'node:path';
+import { dirname, join, relative, sep } from 'node:path';
 
 const workspace = process.env.DSH_WORKSPACE || '/root';
 const bucket = process.env.S3_BUCKET || '';
@@ -122,6 +122,7 @@ const IGNORED_PREFIXES = [
 ];
 function shouldIgnore(rel) {
   if (rel === READY_FILE) return true;
+  if (rel.slice(rel.lastIndexOf('/') + 1).startsWith('.dsh-sync-tmp-')) return true;
   for (const p of IGNORED_PREFIXES) {
     if (rel === p || rel.startsWith(p + '/')) return true;
   }
@@ -203,11 +204,20 @@ async function pull(key, remoteMeta) {
   const buf = Buffer.concat(chunks);
   await ensureLocalDir(key);
   const dest = join(workspace, ...keyToLocal(key).split('/'));
-  await writeFile(dest, buf);
-  // Restore the original mode recorded at upload (metadata dsh-mode).
-  const modeStr = get.Metadata?.['dsh-mode'];
-  if (modeStr && /^0?[0-7]{3,4}$/.test(modeStr)) {
-    try { await chmod(dest, parseInt(modeStr, 8)); } catch { /* ignore */ }
+  // Write to a temp file in the same directory, then rename: a crash mid-pull
+  // must not leave a truncated file where the live copy used to be.
+  const tmp = join(dirname(dest), `.dsh-sync-tmp-${process.pid}-${randomUUID()}`);
+  try {
+    await writeFile(tmp, buf);
+    // Restore the original mode recorded at upload (metadata dsh-mode).
+    const modeStr = get.Metadata?.['dsh-mode'];
+    if (modeStr && /^0?[0-7]{3,4}$/.test(modeStr)) {
+      try { await chmod(tmp, parseInt(modeStr, 8)); } catch { /* ignore */ }
+    }
+    await rename(tmp, dest);
+  } catch (e) {
+    await rm(tmp, { force: true }).catch(() => {});
+    throw e;
   }
   return buf.length;
 }
@@ -413,6 +423,7 @@ async function main() {
   } catch {
     watcher = watch(workspace, scheduleSync);
   }
+  watcher.on('error', (e) => console.error(`s3-sync: watcher error: ${e.message}`));
   console.log(`s3-sync: watching ${workspace} for changes`);
 
   // Stop cleanly on signals; never force-quit before final upload.

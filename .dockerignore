@@ -6,3 +6,4 @@
 .dockerignore
 docker-compose.yml
 .github
+k8s

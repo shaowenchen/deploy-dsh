@@ -9,6 +9,7 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 jobs:
   check:
@@ -44,3 +45,8 @@ jobs:
           git add Dockerfile
           git commit -m "chore: bump DSH to ${latest}"
           git push origin HEAD:master
+      - name: Trigger image build for the bumped version
+        if: steps.resolve.outputs.latest != steps.resolve.outputs.current
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run ci.yml --ref master

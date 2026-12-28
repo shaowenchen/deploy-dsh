@@ -1,5 +1,6 @@
 #!/bin/sh
 set -eu
+export DSH_HOME="${DSH_HOME:-/root/.dsh}"
 
 # Owner-only umask so dsh-created secrets (.credentials.yaml etc.) are 0600,
 # which dsh-credentials-local enforces on load.
@@ -86,14 +87,19 @@ rm -f "$cmd_args_tmp"
 # then the loop exits cleanly (S3 final sync runs on EXIT).
 stopping=0
 dsh_pid=0
+sleep_pid=0
 stop_now() {
   stopping=1
   # Forward the stop signal to the running dsh so it can shut down cleanly.
   [ "$dsh_pid" -ne 0 ] && kill -TERM "$dsh_pid" 2>/dev/null || true
+  # Interrupt a restart backoff sleep so shutdown does not wait for it.
+  [ "$sleep_pid" -ne 0 ] && kill "$sleep_pid" 2>/dev/null || true
 }
 
 trap stop_now TERM INT
+delay=1
 while [ "$stopping" -eq 0 ]; do
+  started_at=$(date +%s)
   "$@" &
   dsh_pid=$!
   if wait "$dsh_pid"; then
@@ -103,7 +109,18 @@ while [ "$stopping" -eq 0 ]; do
   fi
   dsh_pid=0
   [ "$stopping" -eq 1 ] && break
-  echo "dsh exited (code $code); restarting in 2s..."
-  sleep 2
+  # Back off when dsh keeps crashing; reset the delay after a stable run.
+  ran_for=$(( $(date +%s) - started_at ))
+  if [ "$ran_for" -ge 10 ]; then
+    delay=2
+  else
+    delay=$(( delay * 2 ))
+    [ "$delay" -le 30 ] || delay=30
+  fi
+  echo "dsh exited (code $code) after ${ran_for}s; restarting in ${delay}s..."
+  sleep "$delay" &
+  sleep_pid=$!
+  wait "$sleep_pid" 2>/dev/null || true
+  sleep_pid=0
 done
 exit $code

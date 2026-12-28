@@ -105,6 +105,20 @@ plugin runtime from the image.
 |---|---|---|
 | `./home` | `/root` (root user's HOME) | Workspace + dsh config (`/root/.dsh`); a single mount persists everything, and with S3 configured it syncs to the bucket |
 
+## Kubernetes (ops-system)
+
+[k8s/deploy.yaml](./k8s/deploy.yaml) deploys a single-replica `deploy-dsh` Deployment and a ClusterIP Service into the `ops-system` namespace. Probes use the image's `healthcheck.sh`; `/root` is an `emptyDir` by default.
+
+```bash
+kubectl -n ops-system create secret generic deploy-dsh \
+  --from-literal=API_KEY='<your-api-key>'
+kubectl apply -f k8s/deploy.yaml
+kubectl -n ops-system rollout status deploy/deploy-dsh
+kubectl -n ops-system port-forward svc/deploy-dsh 3080:80
+```
+
+The startup token is in the pod logs. For durable storage, set the `S3_*` variables (commented example in the YAML) or mount a PVC at `/root`. For domain access, set `TRUSTED_HOST`.
+
 ## Upgrading dsh
 
 `dsh` is pinned by a single `ARG DSH_VERSION` in the `Dockerfile` (the `Watch new DSH releases` workflow polls npm and bumps it automatically). To upgrade manually:

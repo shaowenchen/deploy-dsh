@@ -102,6 +102,20 @@ docker compose logs -f deploy-dsh
 |---|---|---|
 | `./home` | `/root`（root 用户的 HOME） | 工作区 + dsh 配置（`/root/.dsh`）；单个挂载点即可持久化全部内容，配置 S3 后还会同步到 bucket |
 
+## Kubernetes（ops-system）
+
+[k8s/deploy.yaml](./k8s/deploy.yaml) 在 `ops-system` 命名空间部署单副本 `deploy-dsh` Deployment 和 ClusterIP Service。探针使用镜像内的 `healthcheck.sh`；`/root` 默认挂载 `emptyDir`。
+
+```bash
+kubectl -n ops-system create secret generic deploy-dsh \
+  --from-literal=API_KEY='<your-api-key>'
+kubectl apply -f k8s/deploy.yaml
+kubectl -n ops-system rollout status deploy/deploy-dsh
+kubectl -n ops-system port-forward svc/deploy-dsh 3080:80
+```
+
+启动 token 在 Pod 日志里。需要持久化时配置 `S3_*` 环境变量（YAML 内有注释示例），或把 PVC 挂到 `/root`。域名访问时设置 `TRUSTED_HOST`。
+
 ## 升级 dsh
 
 `dsh` 的版本由 `Dockerfile` 里的单个 `ARG DSH_VERSION` 固定（`Watch new DSH releases` 工作流会定时检查 npm 并自动更新）。手动升级步骤：

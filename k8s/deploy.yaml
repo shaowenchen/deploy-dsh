@@ -1,0 +1,121 @@
+# deploy-dsh in namespace ops-system: Deployment + Service.
+#
+# 先创建模型密钥 Secret（不要写进仓库；BASE_URL/MODEL 等其它变量见 README）：
+#   kubectl -n ops-system create secret generic deploy-dsh \
+#     --from-literal=API_KEY='<your-api-key>' \
+#     --dry-run=client -o yaml | kubectl apply -f -
+#
+# 应用：
+#   kubectl apply -f k8s/deploy.yaml
+#   kubectl -n ops-system rollout status deploy/deploy-dsh
+#   kubectl -n ops-system port-forward svc/deploy-dsh 3080:80
+#
+# 说明：
+# - 单副本 + Recreate：workspace 在 /root，不能多副本同时写。
+# - 默认使用 emptyDir，Pod 重建会丢数据；需要持久化可挂 PVC，或配置 S3_* 环境变量。
+# - 通过域名访问时，在 env 中增加 TRUSTED_HOST（可带端口）。
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: deploy-dsh
+  namespace: ops-system
+  labels:
+    app: deploy-dsh
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: deploy-dsh
+  template:
+    metadata:
+      labels:
+        app: deploy-dsh
+    spec:
+      terminationGracePeriodSeconds: 60
+      containers:
+        - name: deploy-dsh
+          image: shaowenchen/deploy-dsh:latest
+          imagePullPolicy: Always
+          ports:
+            - name: http
+              containerPort: 3080
+          env:
+            - name: API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: deploy-dsh
+                  key: API_KEY
+            - name: DSH_TELEMETRY_DISABLED
+              value: "1"
+            - name: WORKSPACE_DIR
+              value: default
+            # 域名访问时打开：
+            # - name: TRUSTED_HOST
+            #   value: dsh.example.com
+            # 启用 S3 持久化时（与 README 的 S3_* 变量一致）：
+            # - name: S3_BUCKET
+            #   value: my-bucket
+            # - name: S3_ENDPOINT
+            #   value: https://ks3-cn-beijing.ksyuncs.com
+            # - name: S3_ACCESS_KEY
+            #   valueFrom:
+            #     secretKeyRef:
+            #       name: deploy-dsh-s3
+            #       key: S3_ACCESS_KEY
+            # - name: S3_SECRET_KEY
+            #   valueFrom:
+            #     secretKeyRef:
+            #       name: deploy-dsh-s3
+            #       key: S3_SECRET_KEY
+            # - name: S3_REGION
+            #   value: cn-beijing
+            # - name: S3_PATH
+            #   value: dsh
+          resources:
+            requests:
+              cpu: 200m
+              memory: 512Mi
+            limits:
+              cpu: "2"
+              memory: 2Gi
+          startupProbe:
+            exec:
+              command: ["/opt/deploy-dsh/healthcheck.sh"]
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            exec:
+              command: ["/opt/deploy-dsh/healthcheck.sh"]
+            periodSeconds: 15
+            timeoutSeconds: 5
+          livenessProbe:
+            exec:
+              command: ["/opt/deploy-dsh/healthcheck.sh"]
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 3
+          volumeMounts:
+            - name: home
+              mountPath: /root
+      volumes:
+        - name: home
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: deploy-dsh
+  namespace: ops-system
+  labels:
+    app: deploy-dsh
+spec:
+  type: ClusterIP
+  selector:
+    app: deploy-dsh
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
