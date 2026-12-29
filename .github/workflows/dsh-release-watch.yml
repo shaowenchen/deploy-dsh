@@ -30,9 +30,9 @@ jobs:
           echo "latest=$latest" >> "$GITHUB_OUTPUT"
           echo "current=$current" >> "$GITHUB_OUTPUT"
           if [ "$latest" = "$current" ]; then
-            echo "DSH_VERSION is already $current" >> "$GITHUB_OUTPUT"
+            echo "DSH_VERSION is already $current"
           else
-            echo "DSH_VERSION needs bump: $current -> $latest" >> "$GITHUB_OUTPUT"
+            echo "DSH_VERSION needs bump: $current -> $latest"
           fi
       - name: Bump DSH_VERSION and push
         if: steps.resolve.outputs.latest != steps.resolve.outputs.current
