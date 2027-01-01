@@ -48,7 +48,7 @@ RUN mkdir -p /opt/deploy-dsh \
 
 WORKDIR /root
 
-ARG DSH_VERSION=0.4.1-alpha.1
+ARG DSH_VERSION=0.4.1-alpha.2
 RUN npm install --global @deepseek-ai/dsh@${DSH_VERSION} --omit=dev --no-audit --no-fund \
     && npm cache clean --force
 
